@@ -22,7 +22,7 @@ Items marked **Confirm** are the ones I would check with the product owner first
 | D15 | Redemption key | `txn_id` is assumed globally unique. Latest report of a `txn_id` wins, so `PENDING` → `COMPLETED` updates in place. **Confirm.** | If ids are only unique per partner the key must become `(partner, txn_id)`. |
 | D16 | Orphan redemptions | Loaded anyway and exposed as `orphan_member = true`. | The profile feed can legitimately arrive after the redemption. |
 | D17 | Snowflake constraints | `PRIMARY KEY` is declared but not enforced by Snowflake. Uniqueness comes from the dedupe + `MERGE` and is reported by the dq checks. | Platform behaviour. |
-| D18 | Regex portability | Patterns are anchored explicitly (`^…$`). | PostgreSQL 15+ ships a built-in `regexp_like()` that matches anywhere in the string, unlike Snowflake's whole-string match. A shim would be silently shadowed; this was a real bug found in testing. |
+| D18 | Regex portability | Patterns are anchored explicitly (`^…$`). | `regexp_like()` is built in only from PostgreSQL 15 and matches anywhere in the string, unlike Snowflake's whole-string match. Older Postgres needs a shim (see `010_snowflake_shims.sql`), and 15+ would shadow it, so anchoring is what keeps all three identical. |
 | D19 | Sample CSVs | Synthetic, derived from column names only. | The attached IND/AUS/USA files were visible to me as schema summaries, not row data. |
 
 ## Open questions for the product owner
