@@ -5,6 +5,7 @@
   skypoints load-redemptions <file> [--feed-date YYYYMMDD] [--force]
   skypoints render-ddl --dialect snowflake      # print the full DDL for a dialect
   skypoints report <load_id>
+  SKYPOINTS_ALLOW_RESET=1 skypoints reset --yes  # dev/demo only: drops every pipeline schema
 """
 from __future__ import annotations
 
@@ -56,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--force", action="store_true")
     d = sub.add_parser("render-ddl")
     d.add_argument("--dialect", choices=sqlgen.DIALECTS, default="postgres")
+    rs = sub.add_parser("reset", help="DROP all pipeline schemas (dev/demo only)")
+    rs.add_argument("--yes", action="store_true", help="required: confirms the data will be deleted")
     rep = sub.add_parser("report")
     rep.add_argument("load_id")
     return p
@@ -75,6 +78,15 @@ def main(argv: list[str] | None = None) -> int:
             _print_result(pipe.load_members(args.file, args.source, args.feed_date, args.force), args.json)
         elif args.cmd == "load-redemptions":
             _print_result(pipe.load_redemptions(args.file, args.feed_date, args.force), args.json)
+        elif args.cmd == "reset":
+            if not args.yes or os.environ.get("SKYPOINTS_ALLOW_RESET") != "1":
+                print("refusing to reset: pass --yes AND set SKYPOINTS_ALLOW_RESET=1 (dev/demo databases only)",
+                      file=sys.stderr)
+                return 2
+            with conn.cursor() as cur:
+                cur.execute("DROP SCHEMA IF EXISTS raw, stg, core, ref, dq CASCADE")
+            conn.commit()
+            print("all pipeline schemas dropped")
         elif args.cmd == "report":
             for row in pipe._collect_checks(args.load_id):
                 print(" | ".join(str(c) for c in row))
