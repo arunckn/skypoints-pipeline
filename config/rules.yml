@@ -1,0 +1,27 @@
+# Business rules and validation thresholds. Everything here is data, not code.
+stale_member_days: 90        # Stale_Member = days since Last_Flight_Date > this
+stale_if_never_flown: true   # members with no flight date count as stale (documented decision)
+
+member_id:
+  max_length: 18
+  pattern: "[A-Za-z0-9]+"
+
+dob:
+  min_age: 0
+  max_age: 120
+
+active_flags: [A, I]
+
+tiers:
+  GLD: Gold
+  SLV: Silver
+  PLT: Platinum
+tier_aliases:        # some sources (e.g. AUS "Tier Type") may carry names instead of codes
+  GOLD: GLD
+  SILVER: SLV
+  PLATINUM: PLT
+
+redemption_statuses: [COMPLETED, PENDING, CANCELLED, FAILED]
+
+# Batch-level checks
+constant_column_min_rows: 5   # flag a column whose every value is identical once a batch has >= this many rows

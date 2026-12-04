@@ -1,0 +1,80 @@
+# One entry per inbound feed. A source maps the file's own column names onto the
+# canonical raw layout, so a new feed is configuration, not code.
+#
+# Canonical fields: member_name, member_id, enrollment_date, last_flight_date, tier_code,
+#                   agent_name, state, country, post_code, dob, is_active, member_type
+#
+# date_formats: tried in order, first match wins (Snowflake-style format tokens).
+# Integer dates (e.g. USA EnrollmentDate) are stringified by the adapter before this point.
+sources:
+  skypoints_pipe:               # the daily flat file described in the design document
+    type: pipe
+    file_glob: "members_*.txt"
+    feed_date_regex: "(\\d{8})"  # YYYYMMDD in the file name
+    date_formats: [YYYYMMDD]
+    dob_formats: [DDMMYYYY]     # spec sample "03051985"; see docs/DECISIONS.md on ambiguity
+    # header names -> canonical fields (header-driven, so a missing Post_Code column is tolerated)
+    columns:
+      Member_Name: member_name
+      Member_Id: member_id
+      Enrollment_Date: enrollment_date
+      Last_Flight_Date: last_flight_date
+      Tier_Code: tier_code
+      Agent_Name: agent_name
+      State: state
+      Country: country
+      Post_Code: post_code
+      DOB: dob
+      Is_Active: is_active
+    required_header_columns: [Member_Name, Member_Id, Enrollment_Date]
+    expected_header_columns: [Member_Name, Member_Id, Enrollment_Date, Last_Flight_Date, Tier_Code,
+                              Agent_Name, State, Country, Post_Code, DOB, Is_Active]
+
+  ind_csv:
+    type: csv
+    default_country: IND        # file has no Country column; the file itself defines the country
+    feed_date_regex: "(\\d{8})"
+    date_formats: [YYYYMMDD, DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD]
+    dob_formats: [DD/MM/YYYY, DD-MM-YYYY, YYYYMMDD, YYYY-MM-DD, DDMMYYYY]
+    columns:
+      ID: member_id
+      Name: member_name
+      DOB: dob
+      TierCode: tier_code
+      EnrollmentDate: enrollment_date
+      "Individual or Corporate": member_type
+      "Flight Date": last_flight_date
+    required_header_columns: [ID, Name, EnrollmentDate]
+
+  aus_csv:
+    type: csv                   # the brief names AUS.xlsx; `type: xlsx` is also supported
+    default_country: AUS
+    feed_date_regex: "(\\d{8})"
+    date_formats: [YYYYMMDD, DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD]
+    dob_formats: [DD/MM/YYYY, DD-MM-YYYY, YYYYMMDD, YYYY-MM-DD, DDMMYYYY]
+    columns:
+      "Unique ID": member_id
+      "Member Name": member_name
+      "Tier Type": tier_code
+      "Date of Birth": dob
+      "Date of Enrollment": enrollment_date
+      "Date of Flight": last_flight_date
+    required_header_columns: ["Unique ID", "Member Name", "Date of Enrollment"]
+
+  usa_csv:
+    type: csv
+    default_country: USA        # this file has no DOB at all -> Age is NULL by design
+    feed_date_regex: "(\\d{8})"
+    date_formats: [YYYYMMDD, MM/DD/YYYY, YYYY-MM-DD]
+    dob_formats: [YYYYMMDD]
+    columns:
+      ID: member_id
+      Name: member_name
+      TierCode: tier_code
+      EnrollmentDate: enrollment_date
+      FlightDate: last_flight_date
+    required_header_columns: [ID, Name, EnrollmentDate]
+
+redemptions:
+  type: ndjson                  # one JSON document per line (a plain JSON array file is also accepted)
+  feed_date_regex: "(\\d{8})"

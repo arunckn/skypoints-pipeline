@@ -1,0 +1,26 @@
+# Country registry. Adding a country = add an entry here and run `skypoints init`.
+# `table` is the per-country target table created in the `core` schema.
+# `aliases` are the (upper-cased) values seen in the Country column that resolve to this country.
+# Note: the sample feed mixes ISO-3 (USA, IND, CAN) with non-standard codes (PHIL, AU).
+# "CA" is deliberately NOT an alias of Canada: it is also the State code for California.
+countries:
+  - code: IND
+    name: India
+    table: table_india
+    aliases: [IND, IN, INDIA]
+  - code: USA
+    name: United States
+    table: table_usa
+    aliases: [USA, US, UNITED STATES]
+  - code: AUS
+    name: Australia
+    table: table_australia
+    aliases: [AUS, AU, AUSTRALIA]
+  - code: CAN
+    name: Canada
+    table: table_canada
+    aliases: [CAN, CANADA]
+  - code: PHL
+    name: Philippines
+    table: table_philippines
+    aliases: [PHL, PHIL, PH, PHILIPPINES]
