@@ -18,7 +18,7 @@ Local development runs on **PostgreSQL**; all SQL is written in Snowflake style 
 
 ```bash
 pip install -e ".[dev]"
-export SKYPOINTS_DSN=postgresql://postgres@localhost:5432/skypoints_dev   # any empty Postgres 15+ database
+export SKYPOINTS_DSN=postgresql://postgres@localhost:5432/skypoints_dev   # any empty PostgreSQL 12+ database
 
 skypoints init                                                            # schemas, per-country tables, reference data
 skypoints load-members   data/samples/members_20240115.txt --source skypoints_pipe
@@ -33,8 +33,8 @@ make test                                                                 # 52 t
 |---|-------------|-------|
 | 1 | DDL: raw, staging, per-country targets | `sql/postgres/ddl/`, `sql/snowflake/ddl/`; country tables are generated from `config/countries.yml` (`skypoints render-ddl --dialect snowflake`) |
 | 2 | Staging load with `Age` and `Stale_Member` | `sql/common/transform/10_stg_member.sql` |
-| 3 | Per-country split, latest record wins | `sql/common/transform/30_*.sql` … `34_*.sql`, orchestrated in `src/skypoints/pipeline.py` |
-| 4 | JSON flattening + join back to members | `sql/postgres/transform/40_stg_redemption.sql` (Snowflake twin alongside), `42_redemption_merge.sql`, view `core.v_redemption_member` |
+| 3 | Per-country split, latest record wins | `sql/common/transform/30_*.sql`, `31_*`, `32_*`; upserts in `33_*`, `34_*` (Postgres: ON CONFLICT, Snowflake: MERGE), orchestrated in `src/skypoints/pipeline.py` |
+| 4 | JSON flattening + join back to members | `sql/postgres/transform/40_stg_redemption.sql` (Snowflake twin alongside), `42_redemption_merge.sql` (per dialect), view `core.v_redemption_member` |
 | 5 | Validations | row-level in `10_stg_member.sql` / `40_*`, batch-level in `20_member_checks.sql` / `41_*`; results in `dq.check_result` |
 | 6 | Live demo | `scripts/demo.sh` (`make demo`) |
 
@@ -75,6 +75,6 @@ Errors reject the row from the targets (it stays in `stg.member` with `dq_errors
 - **Not executed**: the Snowflake DDL and `sql/snowflake/transform/40_stg_redemption.sql` (no Snowflake account in this environment). They mirror the verified Postgres versions; run them on a sample load first.
 - **Not executed**: the Rails layer in `rails/` (RubyGems was unreachable here, so `rails new` could not run). See `rails/README.md`.
 - **Synthetic data**: the three sample CSVs (`IND_`, `AUS_`, `USA_`) were built from the column list of your files, not from their contents. Run your real files through them and adjust `config/sources.yml` date formats if needed.
-- Not benchmarked at volume. The scale story is design-level (set-based SQL, bulk loads, incremental MERGE); see the architecture doc.
+- Not benchmarked at volume. The scale story is design-level (set-based SQL, bulk loads, incremental upserts); see the architecture doc.
 
 Assumptions on ambiguous points are listed in [docs/DECISIONS.md](docs/DECISIONS.md), including questions worth confirming.
