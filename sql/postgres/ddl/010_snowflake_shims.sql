@@ -22,8 +22,8 @@ LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE lower(unit) WHEN 'day' THEN (d2 - d1) END
 $$;
 
--- REGEXP_LIKE(str, pattern): Snowflake semantics = implicit full-string match
-CREATE OR REPLACE FUNCTION public.regexp_like(s text, p text) RETURNS boolean
-LANGUAGE sql IMMUTABLE AS $$
-  SELECT s ~ ('^(?:' || p || ')$')
-$$;
+-- REGEXP_LIKE: deliberately NOT shimmed. PostgreSQL 15+ has a built-in regexp_like() that matches
+-- anywhere in the string, whereas Snowflake's matches the whole string. A shim would be shadowed by
+-- the built-in (pg_catalog wins), so every pattern in the shared SQL is explicitly anchored (^...$),
+-- which means the same thing on both engines.
+DROP FUNCTION IF EXISTS public.regexp_like(text, text);
